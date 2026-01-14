@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>امتحان إلكتروني (مع إجابات مخفية)</title>
+  <style>
+    :root{ --ok:#1a7f37; --bad:#c40000; --muted:#666; --card:#f7f7f9; }
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; margin:16px; color:#111;}
+    h1{margin:0 0 8px}
+    .muted{color:var(--muted); font-size:14px; margin-bottom:14px}
+    .section{border:1px solid #e5e5e5; border-radius:12px; padding:14px; margin:14px 0; background:var(--card);}
+    .q{background:#fff; border:1px solid #eee; border-radius:10px; padding:10px; margin:10px 0;}
+    .q h3{margin:0 0 8px; font-size:16px;}
+    label{display:block; padding:6px 8px; border-radius:8px; cursor:pointer;}
+    label:hover{background:#f3f3f6;}
+    input[type="text"]{width:min(560px,100%); padding:10px; border-radius:10px; border:1px solid #ddd; font-size:15px;}
+    .controls{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;}
+    button{border:0; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:700;}
+    .btn-primary{background:#111; color:#fff;}
+    .btn-secondary{background:#e9e9ee;}
+    .scorebox{padding:12px; border-radius:12px; border:1px dashed #bbb; background:#fff;}
+    .mark{font-size:13px; margin-top:6px;}
+    .mark.ok{color:var(--ok);}
+    .mark.bad{color:var(--bad);}
+    .answer{display:none; margin-top:6px; font-size:13px; color:#0b4aa2;}
+    .show-answers .answer{display:block;}
+    .okOutline{outline:2px solid rgba(26,127,55,.25);}
+    .badOutline{outline:2px solid rgba(196,0,0,.25);}
+    .small{font-size:13px; color:var(--muted);}
+  </style>
+</head>
+<body>
+
+<h1>امتحان إلكتروني</h1>
+<div class="muted">الطالب يحل ثم يضغط “تصحيح”. زر “إظهار الإجابات” للمدرّس فقط.</div>
+
+<div class="scorebox">
+  <b>النتيجة:</b> <span id="scoreText">—</span>
+  <div class="small" id="detailText"></div>
+</div>
+
+<div class="section">
+  <h2>Question #1 (True / False) — 14</h2>
+  <div id="tfContainer"></div>
+</div>
+
+<div class="section">
+  <h2>Question #2 (MCQ) — 11</h2>
+  <div id="mcqContainer"></div>
+</div>
+
+<div class="section">
+  <h2>Question #3 (Fill in the blanks) — 7</h2>
+  <div id="fillContainer"></div>
+  <div class="small">في سؤال (3) رقم 3 مقبول: Zotero أو EndNote أو Mendeley.</div>
+</div>
+
+<div class="controls">
+  <button class="btn-primary" id="gradeBtn">تصحيح</button>
+  <button class="btn-secondary" id="resetBtn">إعادة</button>
+  <button class="btn-secondary" id="toggleAnswersBtn">إظهار/إخفاء الإجابات (Teacher)</button>
+</div>
+
+<script>
+/* ===================== الإجابات الصحيحة (مخزنة بالكود) ===================== */
+
+// Q1 True/False
+const TF = [
+  { t:"It is imperative that you choose a topic that you are truly interested in.", a:"T" },
+  { t:"A judicious question will also keep research focused, organized, and interesting.", a:"T" },
+  { t:"Research without conducting is necessary help you gather the information you'll need to move forward to the next steps.", a:"F" },
+  { t:"Literature review must not be exhaustive to ensure that your thesis will be important and not be redundant.", a:"F" },
+  { t:"Secondary sources are sources that are written about primary sources and the problem of your thesis.", a:"T" },
+  { t:"An English Master's Thesis has different requirements and employs different formats than a Master's Thesis in Chemistry.", a:"T" },
+  { t:"Citations may include information about the Author(s) or Editor(s).", a:"T" },
+  { t:"Plagiarism is copying another's work.", a:"T" },
+  { t:"Giving credit to the original author by citing sources is the only way to use other people's work without plagiarizing.", a:"T" },
+  { t:"To be plagiarist, Keeping track of the sources you consult in your research.", a:"F" },
+  { t:"Codes of ethics cannot provide guidance in the decision-making process.", a:"F" },
+  { t:"Ethics related to the product involves the co-workers and employees in an organization.", a:"T" },
+  { t:"Planning your paper well is the first and most important step you can take toward preventing plagiarism.", a:"T" },
+  { t:"In writing your project, you must change both the words and the sentence structure of the original, without changing the content.", a:"T" },
+];
+
+// Q2 MCQ
+const MCQ = [
+  { t:"The most common citation formats:", opts:{A:"Chicago",B:"MLA",C:"Prussian System",D:"All of the above"}, a:"D" },
+  { t:"......................... are those that are written by the person who created the idea/story/theory/experiment/etc", opts:{A:"Primary sources",B:"Topic",C:"literature review",D:"this question"}, a:"A" },
+  { t:"There are two types of Master's theses:", opts:{A:"Qualitative and Non-Quantitative",B:"Quantitative and Non-Quantitative",C:"Qualitative and Quantitative",D:"None of the above"}, a:"C" },
+  { t:"The set of standards adopted by professionals to govern their particular profession known as ............", opts:{A:"Common Morality",B:"Personal Values",C:"Professional Ethics",D:"All of the above"}, a:"C" },
+  { t:"Accreditation Board for Engineering and Technology abbreviation is:", opts:{A:"(ABET)",B:"(NSPE)",C:"(IEEE)",D:"(ASME)"}, a:"A" },
+  { t:"Plagiarism is an examples for:", opts:{A:"Common Morality",B:"Personal Values",C:"Professional Ethics",D:"All of the above"}, a:"D" },
+  { t:"Thesis involves conducting experiments, measuring data, and recording results:", opts:{A:"Qualitative",B:"Quantitative",C:"Qualitative and Quantitative",D:"All of the above"}, a:"B" },
+  { t:"Dilemmas are situations in which moral reasons come into conflict ... means:", opts:{A:"Moral Values",B:"Moral Development",C:"Moral Autonomy",D:"Moral Dilemma"}, a:"D" },
+  { t:"......................... your own rendition of essential information and ideas expressed by someone else, presented in a new form.", opts:{A:"Plagiarism",B:"Paraphrasing",C:"Citation",D:"Quoting"}, a:"B" },
+  { t:"Taking the exact words from an original source is:", opts:{A:"Plagiarism",B:"Paraphrasing",C:"Citation",D:"Quoting"}, a:"D" },
+  { t:"......................... involves putting the main idea(s) into your own words, including only the main point(s)...", opts:{A:"Quotations",B:"Paraphrasing",C:"Citation",D:"Summarizing"}, a:"D" },
+];
+
+// Q3 Fill blanks
+const FILL = [
+  { t:"......................... are those that are written by the person who created the idea/story/theory/experiment/etc.", a:["primary sources","primary source"], show:"Primary sources" },
+  { t:"......................... are sources that are written about primary sources and the problem of your thesis.", a:["secondary sources","secondary source"], show:"Secondary sources" },
+  { t:"Create a reference entry ... You must use a citation management software such as .........................", a:["zotero","endnote","mendeley"], show:"Zotero / EndNote / Mendeley" },
+  { t:"......................... give your committee members an idea of what you want to accomplish and how you plan to do so.", a:["research proposal","proposal","research proposals"], show:"Research proposal" },
+  { t:"......................... is the way you tell your readers that certain material in your work came from another source ...", a:["citation","citing","citations"], show:"Citation" },
+  { t:"......................... is the act of using another person's work, ideas, or words as if they were your own without giving proper credit...", a:["plagiarism"], show:"Plagiarism" },
+  { t:"......................... is a person who exposes misconduct or illegal activity occurring in an organization.", a:["whistleblower","whistle blower"], show:"Whistleblower" },
+];
+
+function esc(s){ return (s+"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
+
+function renderTF(){
+  const box = document.getElementById("tfContainer");
+  box.innerHTML = "";
+  TF.forEach((q,i)=>{
+    box.insertAdjacentHTML("beforeend", `
+      <div class="q" data-kind="tf" data-i="${i}">
+        <h3>${i+1}) ${esc(q.t)}</h3>
+        <label><input type="radio" name="tf_${i}" value="T"> True</label>
+        <label><input type="radio" name="tf_${i}" value="F"> False</label>
+        <div class="answer">الإجابة الصحيحة: <b>${q.a==="T"?"True":"False"}</b></div>
+        <div class="mark" id="mark_tf_${i}"></div>
+      </div>
+    `);
+  });
+}
+
+function renderMCQ(){
+  const box = document.getElementById("mcqContainer");
+  box.innerHTML = "";
+  MCQ.forEach((q,i)=>{
+    const opts = Object.entries(q.opts).map(([k,v]) =>
+      `<label><input type="radio" name="mcq_${i}" value="${k}"> ${k}- ${esc(v)}</label>`
+    ).join("");
+    box.insertAdjacentHTML("beforeend", `
+      <div class="q" data-kind="mcq" data-i="${i}">
+        <h3>${i+1}) ${esc(q.t)}</h3>
+        ${opts}
+        <div class="answer">الإجابة الصحيحة: <b>${q.a}</b></div>
+        <div class="mark" id="mark_mcq_${i}"></div>
+      </div>
+    `);
+  });
+}
+
+function renderFILL(){
+  const box = document.getElementById("fillContainer");
+  box.innerHTML = "";
+  FILL.forEach((q,i)=>{
+    box.insertAdjacentHTML("beforeend", `
+      <div class="q" data-kind="fill" data-i="${i}">
+        <h3>${i+1}) ${esc(q.t)}</h3>
+        <input type="text" id="fill_${i}" placeholder="اكتب الإجابة هنا" autocomplete="off" />
+        <div class="answer">الإجابة الصحيحة: <b>${esc(q.show)}</b></div>
+        <div class="mark" id="mark_fill_${i}"></div>
+      </div>
+    `);
+  });
+}
+
+function getRadioValue(name){
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+
+function normalize(s){
+  return (s||"").trim().toLowerCase().replace(/\s+/g," ");
+}
+
+function clearMarks(){
+  document.querySelectorAll(".q").forEach(q=>{
+    q.classList.remove("okOutline","badOutline");
+  });
+  document.querySelectorAll(".mark").forEach(m=>{
+    m.textContent = "";
+    m.classList.remove("ok","bad");
+  });
+}
+
+function grade(){
+  clearMarks();
+  let total = 0, correct = 0;
+
+  // TF
+  TF.forEach((q,i)=>{
+    total++;
+    const val = getRadioValue(`tf_${i}`);
+    const mark = document.getElementById(`mark_tf_${i}`);
+    const card = document.querySelector(`.q[data-kind="tf"][data-i="${i}"]`);
+    if(val === q.a){
+      correct++; card.classList.add("okOutline");
+      mark.textContent = "✔ صحيح"; mark.classList.add("ok","mark");
+    } else {
+      card.classList.add("badOutline");
+      mark.textContent = "✘ خطأ"; mark.classList.add("bad","mark");
+    }
+  });
+
+  // MCQ
+  MCQ.forEach((q,i)=>{
+    total++;
+    const val = getRadioValue(`mcq_${i}`);
+    const mark = document.getElementById(`mark_mcq_${i}`);
+    const card = document.querySelector(`.q[data-kind="mcq"][data-i="${i}"]`);
+    if(val === q.a){
+      correct++; card.classList.add("okOutline");
+      mark.textContent = "✔ صحيح"; mark.classList.add("ok","mark");
+    } else {
+      card.classList.add("badOutline");
+      mark.textContent = "✘ خطأ"; mark.classList.add("bad","mark");
+    }
+  });
+
+  // FILL
+  FILL.forEach((q,i)=>{
+    total++;
+    const val = normalize(document.getElementById(`fill_${i}`).value);
+    const mark = document.getElementById(`mark_fill_${i}`);
+    const card = document.querySelector(`.q[data-kind="fill"][data-i="${i}"]`);
+    const ok = q.a.map(normalize).includes(val);
+    if(ok){
+      correct++; card.classList.add("okOutline");
+      mark.textContent = "✔ صحيح"; mark.classList.add("ok","mark");
+    } else {
+      card.classList.add("badOutline");
+      mark.textContent = "✘ خطأ"; mark.classList.add("bad","mark");
+    }
+  });
+
+  const scoreText = document.getElementById("scoreText");
+  const detailText = document.getElementById("detailText");
+  scoreText.textContent = `${correct} / ${total}`;
+  detailText.textContent = `عدد الأسئلة: ${total} — الإجابات الصحيحة: ${correct} — الخاطئة: ${total-correct}`;
+}
+
+function resetAll(){
+  clearMarks();
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.querySelectorAll('input[type="text"]').forEach(t=>t.value="");
+  document.getElementById("scoreText").textContent = "—";
+  document.getElementById("detailText").textContent = "";
+}
+
+function toggleAnswers(){
+  document.body.classList.toggle("show-answers");
+}
+
+renderTF(); renderMCQ(); renderFILL();
+
+document.getElementById("gradeBtn").addEventListener("click", grade);
+document.getElementById("resetBtn").addEventListener("click", resetAll);
+document.getElementById("toggleAnswersBtn").addEventListener("click", toggleAnswers);
+</script>
+</body>
+</html>
